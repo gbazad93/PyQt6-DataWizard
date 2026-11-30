@@ -14,7 +14,7 @@ import csv
 
 
 class MainWindow:
-        """Defines the UI layout and widgets for the main application window."""
+    """Defines the UI layout and widgets for the main application window."""
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
         MainWindow.resize(1080, 848)
@@ -79,7 +79,7 @@ class MainWindow:
 
 
 class ApplicationWindow(QtWidgets.QMainWindow):
-            """Main application window that loads CSV data and provides save functionality."""
+    """Main application window that loads CSV data and provides save functionality."""
     def __init__(self):
         super().__init__()
         self.ui = MainWindow()
@@ -91,8 +91,8 @@ class ApplicationWindow(QtWidgets.QMainWindow):
         self.ui.saveAsButton.clicked.connect(self.save_as_table_to_csv)
 
     def read_csv_and_populate_table(self, file_path):
-                    """Read a CSV file and populate the table widget with its contents."""
-                    
+        """Read a CSV file and populate the table widget with its contents."""
+
         with open(file_path, newline='', mode='r') as file:
             initial_data = pd.read_csv(file)
             headers = initial_data.columns.tolist()  # Capture header names
