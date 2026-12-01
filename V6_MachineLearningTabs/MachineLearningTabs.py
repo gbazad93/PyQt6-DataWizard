@@ -7,6 +7,8 @@ Created on Sun Jul 21 20:10:35 2024
 """
 
 import sys
+from pathlib import Path
+
 import pandas as pd
 
 from sklearn.model_selection import train_test_split
@@ -27,18 +29,31 @@ from PyQt6 import (
 
 from PyQt6.QtWidgets import (
     QGraphicsScene,
-    """Multi-tab ML window supporting SVR, DT, Random Forest, and K-NN algorithms."""
     QGraphicsPixmapItem
 )
 from PyQt6.QtGui import QPixmap
 
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from ml_worker import MLJobController
+
 
 class MachineLearningWindow(QtWidgets.QMainWindow):
+    """Multi-tab ML window supporting SVR, DT, Random Forest, and K-NN algorithms."""
+
     def __init__(self):
         super().__init__()
         self.data = None
         self.svr = None
         self.init_ui()
+        self._ml = MLJobController(
+            self,
+            [self.trainButton, self.testButton, self.train_button2],
+            self.progressBar,
+            self.statusbar,
+        )
         self.read_and_preprocess_data('data.csv')
 
     def init_ui(self):
@@ -206,6 +221,12 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         self.setMenuBar(self.menubar)
         self.statusbar = QtWidgets.QStatusBar(self)
         self.setStatusBar(self.statusbar)
+        self.progressBar = QtWidgets.QProgressBar()
+        self.progressBar.setRange(0, 0)
+        self.progressBar.setFixedWidth(160)
+        self.progressBar.setTextVisible(False)
+        self.progressBar.hide()
+        self.statusbar.addPermanentWidget(self.progressBar)
 
     def retranslate_ui(self):
         _translate = QtCore.QCoreApplication.translate
@@ -276,14 +297,32 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         gamma = self.gammaSpinBox.value()
         epsilon = self.gammaSpinBox_2.value()
 
-        self.svr = SVR(kernel=kernel, gamma=gamma, epsilon=epsilon)
-        self.svr.fit(self.X_train, self.y_train)
+        X_train = self.X_train
+        y_train = self.y_train
+        X_test = self.X_test
 
-        self.plot_regression_results()
+        def work():
+            model = SVR(kernel=kernel, gamma=gamma, epsilon=epsilon)
+            model.fit(X_train, y_train)
+            return {
+                "model": model,
+                "y_pred_train": model.predict(X_train),
+                "y_pred_test": model.predict(X_test),
+            }
 
-    def plot_regression_results(self):
-        y_pred_train = self.svr.predict(self.X_train)
-        y_pred_test = self.svr.predict(self.X_test)
+        self._ml.start(
+            work,
+            self._apply_training_result,
+            "Training model...",
+            "Training Error",
+        )
+
+    def _apply_training_result(self, result):
+        self.svr = result["model"]
+        self.plot_regression_results(
+            result["y_pred_train"], result["y_pred_test"])
+
+    def plot_regression_results(self, y_pred_train, y_pred_test):
 
         fig, ax = plt.subplots(figsize=(8, 5))
 
@@ -300,6 +339,7 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
 
         buf = io.BytesIO()
         fig.savefig(buf, format='png')
+        plt.close(fig)
         buf.seek(0)
         pixmap = QPixmap()
         pixmap.loadFromData(buf.getvalue())
@@ -317,6 +357,7 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
 
         buf = io.BytesIO()
         fig.savefig(buf, format='png')
+        plt.close(fig)
         buf.seek(0)
         pixmap = QPixmap()
         pixmap.loadFromData(buf.getvalue())
@@ -330,13 +371,26 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.warning(
                 self, "No Data", "No data available for testing.")
             return
+        if self.svr is None or not hasattr(self, "X_test"):
+            QtWidgets.QMessageBox.warning(
+                self, "No Model", "Train a model before testing.")
+            return
 
-        y_pred_test = self.svr.predict(self.X_test)
-        r2 = r2_score(self.y_test, y_pred_test)
+        X_test = self.X_test
+        y_test = self.y_test
+        model = self.svr
 
+        def work():
+            y_pred_test = model.predict(X_test)
+            return {"r2": r2_score(y_test, y_pred_test)}
+
+        self._ml.start(
+            work, self._show_test_score, "Testing model...", "Test Error")
+
+    def _show_test_score(self, result):
         msg = QtWidgets.QMessageBox()
         msg.setWindowTitle("Test Results")
-        msg.setText(f"R2 Score: {r2:.2f}")
+        msg.setText(f"R2 Score: {result['r2']:.2f}")
         msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
         msg.exec()
 
@@ -350,7 +404,6 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         param1 = self.param_spin_box1.value()
         param2 = self.param_spin_box2.value()
 
-        # Example: Decision Tree
         if model_choice == "Decision Tree":
             from sklearn.tree import DecisionTreeRegressor
             model = DecisionTreeRegressor(
@@ -362,14 +415,37 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         elif model_choice == "K-Nearest Neighbors":
             from sklearn.neighbors import KNeighborsRegressor
             model = KNeighborsRegressor(n_neighbors=param1)
+        else:
+            QtWidgets.QMessageBox.warning(
+                self, "Unknown Model", f"Unsupported model: {model_choice}")
+            return
 
         self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
             self.features_processed, self.target, test_size=0.2, random_state=42)
 
-        model.fit(self.X_train, self.y_train)
+        X_train = self.X_train
+        y_train = self.y_train
+        X_test = self.X_test
 
-        y_pred_train = model.predict(self.X_train)
-        y_pred_test = model.predict(self.X_test)
+        def work():
+            model.fit(X_train, y_train)
+            return {
+                "model_choice": model_choice,
+                "y_pred_train": model.predict(X_train),
+                "y_pred_test": model.predict(X_test),
+            }
+
+        self._ml.start(
+            work,
+            self._show_second_model_plot,
+            "Training model...",
+            "Training Error",
+        )
+
+    def _show_second_model_plot(self, result):
+        model_choice = result["model_choice"]
+        y_pred_train = result["y_pred_train"]
+        y_pred_test = result["y_pred_test"]
 
         fig, ax = plt.subplots(figsize=(12, 8))
         sns.scatterplot(x=self.y_test, y=y_pred_test, ax=ax,
@@ -385,6 +461,7 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
 
         buf = io.BytesIO()
         fig.savefig(buf, format='png')
+        plt.close(fig)
         buf.seek(0)
         pixmap = QPixmap()
         pixmap.loadFromData(buf.getvalue())
@@ -392,6 +469,10 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         scene = QGraphicsScene()
         scene.addItem(QGraphicsPixmapItem(pixmap))
         self.graphics_view3.setScene(scene)
+
+    def closeEvent(self, event):
+        self._ml.shutdown()
+        super().closeEvent(event)
 
 
 if __name__ == "__main__":
