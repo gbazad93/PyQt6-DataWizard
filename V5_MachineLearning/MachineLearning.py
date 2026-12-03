@@ -6,6 +6,8 @@ Created on Sat Jun 22 2024
 """
 
 import sys
+from pathlib import Path
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 import pandas as pd
 from sklearn.model_selection import train_test_split
@@ -19,12 +21,26 @@ import io
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsPixmapItem, QMessageBox
 from PyQt6.QtGui import QPixmap
 
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from ml_worker import MLJobController
+
 
 class MachineLearningWindow(QtWidgets.QMainWindow):
-        """Dedicated ML window for training and evaluating SVR models on tabular data."""
+    """Dedicated ML window for training and evaluating SVR models on tabular data."""
+
     def __init__(self):
         super().__init__()
+        self.svr = None
         self.init_ui()
+        self._ml = MLJobController(
+            self,
+            [self.trainButton, self.testButton],
+            self.progressBar,
+            self.statusbar,
+        )
         self.read_and_preprocess_data('data.csv')
 
     def init_ui(self):
@@ -138,6 +154,12 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         self.setMenuBar(self.menubar)
         self.statusbar = QtWidgets.QStatusBar(self)
         self.setStatusBar(self.statusbar)
+        self.progressBar = QtWidgets.QProgressBar()
+        self.progressBar.setRange(0, 0)
+        self.progressBar.setFixedWidth(160)
+        self.progressBar.setTextVisible(False)
+        self.progressBar.hide()
+        self.statusbar.addPermanentWidget(self.progressBar)
 
     def retranslate_ui(self):
         _translate = QtCore.QCoreApplication.translate
@@ -221,16 +243,32 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         gamma = self.gammaSpinBox.value()
         epsilon = self.gammaSpinBox_2.value()
 
-        # Train the model
-        self.svr = SVR(kernel=kernel, gamma=gamma, epsilon=epsilon)
-        self.svr.fit(self.X_train, self.y_train)
+        X_train = self.X_train
+        y_train = self.y_train
+        X_test = self.X_test
 
-        # Plotting the results
-        self.plot_regression_results()
+        def work():
+            model = SVR(kernel=kernel, gamma=gamma, epsilon=epsilon)
+            model.fit(X_train, y_train)
+            return {
+                "model": model,
+                "y_pred_train": model.predict(X_train),
+                "y_pred_test": model.predict(X_test),
+            }
 
-    def plot_regression_results(self):
-        y_pred_train = self.svr.predict(self.X_train)
-        y_pred_test = self.svr.predict(self.X_test)
+        self._ml.start(
+            work,
+            self._apply_training_result,
+            "Training model...",
+            "Training Error",
+        )
+
+    def _apply_training_result(self, result):
+        self.svr = result["model"]
+        self.plot_regression_results(
+            result["y_pred_train"], result["y_pred_test"])
+
+    def plot_regression_results(self, y_pred_train, y_pred_test):
 
         # Create a joint plot with seaborn
         fig, ax = plt.subplots(figsize=(8, 5))
@@ -253,6 +291,7 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         # Save the plot to a buffer
         buf = io.BytesIO()
         fig.savefig(buf, format='png')
+        plt.close(fig)
         buf.seek(0)
 
         # Convert the buffer to a QPixmap
@@ -277,6 +316,7 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         # Save the plot to a buffer
         buf = io.BytesIO()
         fig.savefig(buf, format='png')
+        plt.close(fig)
         buf.seek(0)
 
         # Convert the buffer to a QPixmap
@@ -293,15 +333,32 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.warning(
                 self, "No Data", "No data available for testing.")
             return
+        if self.svr is None or not hasattr(self, "X_test"):
+            QtWidgets.QMessageBox.warning(
+                self, "No Model", "Train a model before testing.")
+            return
 
-        y_pred_test = self.svr.predict(self.X_test)
-        r2 = r2_score(self.y_test, y_pred_test)
+        X_test = self.X_test
+        y_test = self.y_test
+        model = self.svr
 
+        def work():
+            y_pred_test = model.predict(X_test)
+            return {"r2": r2_score(y_test, y_pred_test)}
+
+        self._ml.start(
+            work, self._show_test_score, "Testing model...", "Test Error")
+
+    def _show_test_score(self, result):
         msg = QtWidgets.QMessageBox()
         msg.setWindowTitle("Test Results")
-        msg.setText(f"R2 Score: {r2:.2f}")
+        msg.setText(f"R2 Score: {result['r2']:.2f}")
         msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
         msg.exec()
+
+    def closeEvent(self, event):
+        self._ml.shutdown()
+        super().closeEvent(event)
 
 
 if __name__ == "__main__":
