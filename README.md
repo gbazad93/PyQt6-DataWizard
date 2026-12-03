@@ -8,13 +8,23 @@ PyQt6-DataWizard stands out by offering a step-by-step progression in PyQt6 deve
 
 
 ## Installation and Setup
-To get started, ensure you have Python 3.8 or higher installed. Install the following required packages to work with the examples in this repository:
+To get started, ensure you have Python 3.8 or higher installed. From the repository root, install the packages the examples import:
 
 ```bash
-pip install pyqt6
-pip install pandas
-pip install matplotlib
-pip install scikit-learn  # For machine learning integration
+pip install -r requirements.txt
+```
+
+`requirements.txt` lists PyQt6, pandas, matplotlib, scikit-learn, and seaborn with minimum versions. To run the tests, install the development requirements as well (the runtime packages plus pytest and pytest-qt):
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+The same packages can be installed with [Pixi](https://pixi.sh). `pixi.toml` lists them for linux-64, osx-64, osx-arm64, and win-64. `pixi install` installs the runtime packages. `pixi run test` uses a test environment that also includes pytest and pytest-qt:
+
+```bash
+pixi install
+pixi run test
 ```
 
 ## Repository Structure
