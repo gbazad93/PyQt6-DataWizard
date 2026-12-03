@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QGraphicsScene, QGraphicsPixmapItem
 
 
 class MainWindow:
-        """Defines UI layout including table, chart buttons, and graph display area."""
+    """Defines UI layout including table, chart buttons, and graph display area."""
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
         MainWindow.resize(1080, 848)
@@ -105,7 +105,7 @@ class MainWindow:
 
 
 class ApplicationWindow(QtWidgets.QMainWindow):
-            """Main window controller that loads CSV data, styles the table, and generates plots."""
+    """Main window controller that loads CSV data, styles the table, and generates plots."""
     def __init__(self):
         super().__init__()
         self.ui = MainWindow()
