@@ -8,7 +8,6 @@ import sys
 import os
 import pytest
 from PyQt6 import QtWidgets, QtCore
-from PyQt6.QtWidgets import QApplication
 
 # Add the root directory to the system path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -16,13 +15,8 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from basic_data_handling import ApplicationWindow  
 import io
 
-@pytest.fixture(scope="session")
-def app_instance():
-    app = QApplication(sys.argv)
-    return app
-
 @pytest.fixture
-def app_window(qtbot, app_instance, monkeypatch):
+def app_window(qtbot, monkeypatch):
     # Create a mock pandas dataframe
     import pandas as pd
     from pandas._testing import makeMixedDataFrame
@@ -86,6 +80,9 @@ def test_save_to_csv(app_window, qtbot, monkeypatch):
     """
     import pandas as pd
     monkeypatch.setattr(pd.DataFrame, 'to_csv', lambda self, file_path, index, header: print("Saved to CSV"))
-    
+    # Save opens a modal QMessageBox. Dismiss it so the test can finish
+    # without a display (CI sets QT_QPA_PLATFORM=offscreen).
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", lambda self: None)
+
     # Assume some data is already loaded into the table for simplicity
     qtbot.mouseClick(app_window.ui.saveButton, QtCore.Qt.MouseButton.LeftButton)
