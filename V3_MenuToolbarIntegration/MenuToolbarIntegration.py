@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QGraphicsScene, QGraphicsPixmapItem, QMessageBox, QF
 
 
 class MainWindow:
-        """UI definition class with menu bar, toolbar, and data table support."""
+    """UI definition class with menu bar, toolbar, and data table support."""
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
         MainWindow.resize(1080, 900)
@@ -99,7 +99,7 @@ class MainWindow:
         self.exportPlot2Button.setStyleSheet(button_color)
         
     def setupMenuBar(self, MainWindow):
-                    """Creates and configures the menu bar with File and Help menus."""
+        """Creates and configures the menu bar with File and Help menus."""
         self.menubar = QtWidgets.QMenuBar(MainWindow)
         self.menubar.setGeometry(QtCore.QRect(0, 0, 1080, 22))
         MainWindow.setMenuBar(self.menubar)
@@ -134,13 +134,13 @@ class MainWindow:
 
 
     def aboutApp(self):
+        """Displays an informational 'About' dialog for the application."""
         msgBox = QMessageBox()
         msgBox.setWindowTitle("About Application")
         msgBox.setText("PyQt6-DataWizard\nVersion 3: Learn about integrating advanced UI elements like Menus and Toolbars.")
     
         # Load the icon and set it as the window icon
         windowIcon = QIcon('../graphics/window_icon.png')
-                    """Displays an informational 'About' dialog for the application."""
         msgBox.setWindowIcon(windowIcon)  
     
         msgBox.setStandardButtons(QMessageBox.StandardButton.Ok)  
@@ -158,14 +158,14 @@ class MainWindow:
 
 
 class ApplicationWindow(QtWidgets.QMainWindow):
+    """Main application window with menu, toolbar, table, and chart capabilities."""
     def __init__(self):
         super().__init__()
         self.ui = MainWindow()
         self.ui.setupUi(self)
         self.read_csv_and_populate_table('data.csv')
         self.style_table()
-    """Main application window with menu, toolbar, table, and chart capabilities."""
-        
+
         self.ui.saveButton.clicked.connect(lambda: self.save_table_to_csv('data.csv'))
         self.ui.saveAsButton.clicked.connect(self.save_as_table_to_csv)
         self.ui.plotButton.clicked.connect(self.plot_graphs)
