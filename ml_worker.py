@@ -6,7 +6,7 @@ That callback always runs on the thread that owns the controller (the GUI
 thread). The worker never touches widgets.
 """
 
-from PyQt6.QtCore import QObject, QThread, Qt, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QCoreApplication, QObject, QThread, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import QMessageBox
 
 
@@ -79,11 +79,10 @@ class BackgroundTask(QObject):
             self._emit_finished, Qt.ConnectionType.QueuedConnection)
         worker.error.connect(
             self._emit_error, Qt.ConnectionType.QueuedConnection)
-        # Delete the worker on its own thread, then stop that thread.
-        worker.finished.connect(worker.deleteLater)
-        worker.error.connect(worker.deleteLater)
-        worker.finished.connect(thread.quit)
-        worker.error.connect(thread.quit)
+        # Invoke quit() on the worker thread. An auto connection would queue
+        # it to the GUI thread, which is blocked inside wait() during shutdown.
+        worker.finished.connect(thread.quit, Qt.ConnectionType.DirectConnection)
+        worker.error.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         thread.finished.connect(
             self._release, Qt.ConnectionType.QueuedConnection)
 
@@ -111,13 +110,17 @@ class BackgroundTask(QObject):
     def _release(self):
         sender = self.sender()
         generation = getattr(sender, "generation", None)
-        self._retired = [
-            pair for pair in self._retired if pair[0] is not sender]
         if sender is self._thread:
+            # Keep the Python wrapper. ~QThread waits without releasing the
+            # GIL, so dropping the last reference here deadlocks if the
+            # worker thread is still inside Python.
+            self._retired.append((self._thread, self._worker))
             self._thread = None
             self._worker = None
         if generation == self._generation:
             self._running = False
+        # The sender is mid-delivery. Reap only older threads.
+        self._reap(keep=sender)
 
     def _retire_current(self):
         thread = self._thread
@@ -129,15 +132,40 @@ class BackgroundTask(QObject):
         if thread.isRunning():
             thread.quit()
             thread.wait()
+        # Leave the pair for _release / shutdown. Destroying it now races
+        # the queued finished signal, whose sender would dangle.
         self._retired.append((thread, worker))
+
+    def _reap(self, keep=None):
+        """Drop finished wrappers on this thread, worker before QThread."""
+        still = []
+        finished_workers = []
+        finished_threads = []
+        for thread, worker in self._retired:
+            if thread is keep or (thread is not None and thread.isRunning()):
+                still.append((thread, worker))
+            else:
+                finished_workers.append(worker)
+                finished_threads.append(thread)
+        self._retired = still
+        thread = None
+        worker = None
+        finished_workers.clear()
+        finished_threads.clear()
 
     def shutdown(self):
         """Stop accepting results and wait until the worker thread exits."""
         self._accept = False
         self.blockSignals(True)
+        # Drop queued finished/error deliveries before the wrappers go away.
+        QCoreApplication.removePostedEvents(self)
         self._retire_current()
         self._running = False
-        self._retired.clear()
+        for thread, _worker in self._retired:
+            if thread is not None and thread.isRunning():
+                thread.quit()
+                thread.wait()
+        self._reap()
 
 
 class MLJobController(QObject):
