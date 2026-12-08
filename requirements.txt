@@ -1,7 +1,10 @@
-# Runtime dependencies imported by V1–V6.
-# Lower bounds only; pip installs the newest release that satisfies them.
+# Runtime dependencies for V1–V6.
+# pandas stays on the 2.1 series: the V1 tests import
+# pandas._testing.makeMixedDataFrame, which pandas 2.2 removed.
+# statsmodels is required by seaborn residplot(lowess=True) in V5 and V6.
 PyQt6>=6.6
-pandas>=2.0
+pandas>=2.1,<2.2
 matplotlib>=3.7
 scikit-learn>=1.3
 seaborn>=0.13
+statsmodels>=0.14

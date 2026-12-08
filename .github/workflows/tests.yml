@@ -48,15 +48,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          # The V1 tests import pandas._testing.makeMixedDataFrame, which
-          # pandas 2.2 removed. Stay on 2.1 so the existing suite still runs.
-          python -m pip install \
-            "pandas>=2.1,<2.2" \
-            PyQt6 \
-            matplotlib \
-            scikit-learn \
-            pytest \
-            pytest-qt
+          # Same set the README documents, including seaborn and the pandas pin.
+          python -m pip install -r requirements-dev.txt
 
       - name: Run tests
         env:
