@@ -16,7 +16,7 @@ pip install -r requirements.txt
 
 On Windows, activate with `.venv\Scripts\activate`.
 
-`requirements.txt` lists the libraries the examples import: PyQt6, pandas, matplotlib, scikit-learn, and seaborn.
+`requirements.txt` lists the libraries the examples import: PyQt6, pandas, matplotlib, scikit-learn, seaborn, and statsmodels. pandas is pinned to `>=2.1,<2.2` because the V1 tests import `pandas._testing.makeMixedDataFrame`, which pandas 2.2 removed. statsmodels is required by `seaborn.residplot(lowess=True)` in V5 and V6.
 
 Tests also need pytest and pytest-qt. `requirements-dev.txt` includes `-r requirements.txt` plus those two packages:
 
@@ -26,7 +26,7 @@ pip install -r requirements-dev.txt
 
 ### Pixi
 
-`pixi.toml` lists the same runtime packages for linux-64, osx-64, osx-arm64, and win-64.
+`pixi.toml` lists the same runtime packages, including the pandas 2.1 pin and statsmodels, for linux-64, osx-64, osx-arm64, and win-64.
 
 ```bash
 pixi install
@@ -73,7 +73,7 @@ set PYTHONPATH=V1_BasicDataHandling
 pytest tests/ -v
 ```
 
-`PYTHONPATH=V1_BasicDataHandling` is required. `tests/test_V1_basicDataHandling.py` imports `basic_data_handling`, and that module lives in `V1_BasicDataHandling/`. `.github/workflows/tests.yml` sets the same variable and runs `python -m pytest tests/ -v`.
+`PYTHONPATH=V1_BasicDataHandling` is required. `tests/test_V1_basicDataHandling.py` imports `basic_data_handling`, and that module lives in `V1_BasicDataHandling/`. `.github/workflows/tests.yml` sets the same variable and runs `python -m pytest tests/ -v` on Python 3.10, 3.11, and 3.12.
 
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen`, `MPLBACKEND=Agg`, and `PYTEST_QT_API=pyqt6` when they are unset, so headless runs still use the offscreen Qt plugin.
 
@@ -83,7 +83,7 @@ With Pixi, pass that import path into the existing task:
 PYTHONPATH=V1_BasicDataHandling pixi run test
 ```
 
-The workflow installs `pandas>=2.1,<2.2`. The V1 tests import `pandas._testing.makeMixedDataFrame`, which pandas 2.2 removed. `requirements.txt` only requires `pandas>=2.0`, so those three V1 tests error on newer pandas.
+The workflow installs dependencies with `python -m pip install -r requirements-dev.txt`. That pulls pytest, pytest-qt, seaborn, statsmodels, and the pandas 2.1 pin from the requirements files. Keep that pin: installing pandas 2.2 or newer makes the three V1 tests that import `pandas._testing.makeMixedDataFrame` fail.
 
 ## Style
 
