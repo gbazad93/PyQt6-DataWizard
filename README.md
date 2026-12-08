@@ -14,7 +14,7 @@ To get started, ensure you have Python 3.8 or higher installed. From the reposit
 pip install -r requirements.txt
 ```
 
-`requirements.txt` lists PyQt6, pandas, matplotlib, scikit-learn, and seaborn with minimum versions. To run the tests, install the development requirements as well (the runtime packages plus pytest and pytest-qt):
+`requirements.txt` lists PyQt6, pandas, matplotlib, scikit-learn, seaborn, and statsmodels with minimum versions. To run the tests, install the development requirements as well (the runtime packages plus pytest and pytest-qt):
 
 ```bash
 pip install -r requirements-dev.txt
