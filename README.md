@@ -27,6 +27,8 @@ pixi install
 pixi run test
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run examples, tests, and pull requests.
+
 ## Repository Structure
 
 This repository is organized into several folders, each representing a different version of the application to demonstrate the progressive complexity of using PyQt6:
