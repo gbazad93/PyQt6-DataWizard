@@ -18,7 +18,7 @@ from PyQt6.QtCore import Qt
 
 
 class CustomDelegate(QStyledItemDelegate):
-      """Custom delegate that restricts specific table columns to numeric input only."""
+    """Custom delegate that restricts specific table columns to numeric input only."""
     def __init__(self, parent=None):
         super().__init__(parent)
 
