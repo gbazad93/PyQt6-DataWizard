@@ -45,7 +45,7 @@ This repository is organized into several folders, each representing a different
 - **Tests Folder**: Contains unit tests for the project's various components, highlighting the importance of testing in ensuring that each part of the application functions as expected, thus maintaining robustness and reliability.
 
 - **Screenshots**: Visual previews of each version are provided to give insights into the features developed in each stage of the project.
-- **Screenshots**: The `graphics` folder contains a collection of icons and other graphical resources used throughout the PyQt6-DataWizard project. 
+- **graphics**: The `graphics` folder contains a collection of icons and other graphical resources used throughout the PyQt6-DataWizard project.
 
 
 ## Screenshots
