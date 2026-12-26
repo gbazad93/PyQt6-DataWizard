@@ -18,5 +18,5 @@ python DataValidation.py
 
 ## Code Structure
 - `CustomDelegate` - Restricts column 2 to numeric input using QLineEdit
-- - `MainWindow` - UI definition with table and button widgets
-  - - `ApplicationWindow` - Main controller with CSV loading and validation support
+- `MainWindow` - UI definition with table and button widgets
+- `ApplicationWindow` - Main controller with CSV loading and validation support

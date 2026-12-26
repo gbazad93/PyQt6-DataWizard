@@ -10,24 +10,47 @@ Unit testing involves isolating individual parts (units) of the program to verif
 - Providing documentation on what the code is supposed to do
 - Ensuring that the system behaves as intended after changes or enhancements
 
+## Test modules
+The suite currently includes:
+
+- `tests/test_V1_basicDataHandling.py` — CSV loading, table population, table styling, and CSV export for V1.
+- `tests/test_V2_dataVisualization.py` — CSV loading into the table, table read/save, and plot refresh for V2.
+- `tests/test_V3_menuToolbarIntegration.py` — menu and toolbar actions, the slots they call, and icons loaded from `graphics/` for V3.
+- `tests/test_V4_dataValidation.py` — the column-2 `QStyledItemDelegate`: numeric input is written to the model, and non-numeric input is rejected with a warning.
+- `tests/test_V5_machineLearning.py` — preprocessing of the bundled `data.csv`, train/test split shapes for the slider ratio, and finite scores after SVR training.
+- `tests/test_V6_machineLearningTabs.py` — that each tab is built, and that model selection switches the estimator among SVR, Decision Tree, Random Forest, and K-NN.
+- `tests/test_graphics_icons.py` — the repository `graphics/` icons used by V3–V5 exist and load.
+- `tests/test_ml_worker.py` — background training on a `QThread` leaves the GUI thread free, and Train and Test stay disabled until the worker finishes or errors.
+
+`tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen`, `MPLBACKEND=Agg`, and `PYTEST_QT_API=pyqt6` when they are unset, so headless runs still use the offscreen Qt plugin.
+
 ## How to Run Tests
-We use `pytest` for running unit tests due to its simplicity and powerful features. To execute the tests, make sure you have `pytest` installed, which can be done via pip:
+We use `pytest` for running unit tests. From the repository root, install the development requirements (the runtime packages plus pytest and pytest-qt):
 
 ```bash
-pip install pytest
+pip install -r requirements-dev.txt
 ```
 
-Bellow you can see the resulted output of unnit test for V1
+Then run the suite with the offscreen Qt platform:
+
 ```bash
-platform win32 -- Python 3.11.7, pytest-7.4.0, pluggy-1.5.0
-PyQt6 6.7.0 -- Qt runtime 6.7.0 -- Qt compiled 6.7.0
-rootdir: C:\Users\Bobby\Desktop\PyQt6 Prj
-plugins: anyio-4.2.0, qt-4.4.0
-collected 3 items
-
-test_V1_basicDataHandling.py ...                                                                                 [100%]
-
-================================================== 3 passed in 2.35s ==================================================
+QT_QPA_PLATFORM=offscreen PYTHONPATH=V1_BasicDataHandling pytest tests/ -v
 ```
 
+On Windows (cmd):
 
+```bat
+set QT_QPA_PLATFORM=offscreen
+set PYTHONPATH=V1_BasicDataHandling
+pytest tests/ -v
+```
+
+`PYTHONPATH=V1_BasicDataHandling` is required. `tests/test_V1_basicDataHandling.py` imports `basic_data_handling`, and that module lives in `V1_BasicDataHandling/`.
+
+With Pixi, after `pixi install`, pass that import path into the existing task:
+
+```bash
+PYTHONPATH=V1_BasicDataHandling pixi run test
+```
+
+A successful run collects these modules and reports each test as it finishes. See [CONTRIBUTING.md](../CONTRIBUTING.md) for more detail on setup and CI.
