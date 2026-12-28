@@ -15,9 +15,9 @@ python basic_data_handling.py
 
 ## Dependencies
 - PyQt6
-- - pandas
-  - - matplotlib
-   
-    - ## Code Structure
-    - - `MainWindow` - Generated UI class defining widgets and layout
-      - - `ApplicationWindow` - Runtime controller that loads data and handles user interactions
+- pandas
+- matplotlib
+
+## Code Structure
+- `MainWindow` - Generated UI class defining widgets and layout
+- `ApplicationWindow` - Runtime controller that loads data and handles user interactions

@@ -40,7 +40,7 @@ python MainWindow.py
 
 ## Dependencies
 - PyQt6
-- - pandas
-  - - scikit-learn
-    - - matplotlib
-      - - seaborn
+- pandas
+- scikit-learn
+- matplotlib
+- seaborn

@@ -14,11 +14,11 @@ To run the examples in this folder:
 1. Ensure that you have all necessary dependencies installed. This typically includes `pyqt6`, `matplotlib`, and any other libraries used for visualization.
 2. Navigate to the file you wish to run, and execute it.
 
-3. ## How to Run
-4. ```bash
-   python DataVisualization.py
-   ```
+## How to Run
+```bash
+python DataVisualization.py
+```
 
-   ## Notes
-   - Requires a `data.csv` file in the same directory
-   - - The graph panel updates automatically when data is loaded
+## Notes
+- Requires a `data.csv` file in the same directory
+- The graph panel updates automatically when data is loaded
