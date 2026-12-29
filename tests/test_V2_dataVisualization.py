@@ -99,7 +99,8 @@ def test_get_table_data_and_save_round_trip(app_window, qtbot, monkeypatch):
 
     saved = pd.read_csv("data.csv", header=None, dtype=str)
     assert saved.iloc[0].tolist() == list(frame.columns)
-    assert saved.iloc[1:].values.tolist() == frame.astype(str).values.tolist()
+    # Table row 0 is the header line; Save writes that header once, then the data rows.
+    assert saved.iloc[1:].values.tolist() == frame.astype(str).values.tolist()[1:]
 
 
 def test_plot_graphs_refreshes_both_views(app_window, qtbot):

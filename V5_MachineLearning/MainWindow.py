@@ -281,9 +281,14 @@ class ApplicationWindow(QtWidgets.QMainWindow):
                 row_data.append(item.text() if item else "")
             data.append(row_data)
 
+        # Row 0 is the header line kept in the table for display; omit it
+        # when it still matches the column labels so the header is written once.
+        headers = [self.ui.tableWidget.horizontalHeaderItem(
+            i).text() for i in range(column_count)]
+        if data and data[0] == headers:
+            data = data[1:]
         df = pd.DataFrame(data)
-        df.to_csv(file_path, index=False, header=[
-                  self.ui.tableWidget.horizontalHeaderItem(i).text() for i in range(column_count)])
+        df.to_csv(file_path, index=False, header=headers)
 
         msg = QtWidgets.QMessageBox()
         msg.setWindowTitle("Save Successful")
