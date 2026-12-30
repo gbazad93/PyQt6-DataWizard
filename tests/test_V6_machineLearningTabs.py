@@ -1,8 +1,9 @@
 """
 Unit tests for the V6 MachineLearningTabs module.
 
-Tests cover that each tab is built, and that model selection switches the
-estimator among SVR, Decision Tree, Random Forest, and K-NN.
+Tests cover that each tab is built, that model selection switches the
+estimator among SVR, Decision Tree, Random Forest, and K-NN, and that
+training a second-tab model does not change the SVR test split.
 """
 
 import os
@@ -13,9 +14,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("PYTEST_QT_API", "pyqt6")
 
+import numpy as np
 import pytest
 from PyQt6 import QtCore, QtWidgets
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score
+from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.svm import SVR
 from sklearn.tree import DecisionTreeRegressor
@@ -210,3 +214,76 @@ def test_model_selection_switches_estimator(ml_window, qtbot, monkeypatch):
         for name, value in params.items():
             assert model.get_params()[name] == value
         assert ml_window.graphics_view3.scene().items()
+
+
+def test_svr_test_keeps_original_split_after_second_tab_train(
+    ml_window, qtbot, monkeypatch
+):
+    """SVR Test still scores the slider split after a second-tab model is trained."""
+    dialogs = []
+
+    def fake_warning(parent, title, text, *args, **kwargs):
+        dialogs.append(f"{title}: {text}")
+        return QtWidgets.QMessageBox.StandardButton.Ok
+
+    shown = []
+
+    def fake_exec(self):
+        shown.append((self.windowTitle(), self.text()))
+        return 0
+
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", fake_warning)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", fake_exec)
+
+    ml_window.comboBox.setCurrentText("linear")
+    ml_window.horizontalSlider.setValue(40)
+    _train(ml_window, qtbot, ml_window.trainButton, ml_window.graphicsView, dialogs)
+
+    svr_x_test = np.asarray(ml_window.X_test).copy()
+    svr_y_test = np.asarray(ml_window.y_test).copy()
+    _, _, _, split20_y_test = train_test_split(
+        ml_window.features_processed,
+        ml_window.target,
+        test_size=0.2,
+        random_state=42,
+    )
+    split20_y_test = np.asarray(split20_y_test)
+    assert len(svr_y_test) != len(split20_y_test)
+
+    scored = {}
+    real_predict = ml_window.svr.predict
+
+    def spy_predict(x_values):
+        scored["x_test"] = np.asarray(x_values).copy()
+        return real_predict(x_values)
+
+    def spy_r2(y_true, y_pred, *args, **kwargs):
+        scored["y_test"] = np.asarray(y_true).copy()
+        return r2_score(y_true, y_pred, *args, **kwargs)
+
+    ml_window.svr.predict = spy_predict
+    monkeypatch.setattr(MachineLearningTabs, "r2_score", spy_r2)
+
+    ml_window.model_combo_box.setCurrentText("Decision Tree")
+    ml_window.param_spin_box1.setValue(3)
+    ml_window.param_spin_box2.setValue(2)
+    _train(ml_window, qtbot, ml_window.train_button2, ml_window.graphics_view3, dialogs)
+    assert ml_window.graphics_view3.scene().items()
+    assert len(ml_window.y_test_2) == len(split20_y_test)
+    assert np.allclose(np.asarray(ml_window.y_test_2), split20_y_test)
+
+    qtbot.mouseClick(ml_window.testButton, QtCore.Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: bool(shown) and ml_window.testButton.isEnabled(),
+        timeout=10000,
+    )
+    assert dialogs == [], dialogs
+    assert shown[0][0] == "Test Results"
+
+    assert "y_test" in scored
+    assert len(scored["y_test"]) == len(svr_y_test)
+    assert np.allclose(scored["y_test"], svr_y_test)
+    assert scored["x_test"].shape == svr_x_test.shape
+    assert np.allclose(scored["x_test"], svr_x_test)
+    assert len(scored["y_test"]) != len(split20_y_test)
+    assert not np.array_equal(scored["y_test"], split20_y_test)

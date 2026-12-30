@@ -420,12 +420,14 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
                 self, "Unknown Model", f"Unsupported model: {model_choice}")
             return
 
-        self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
+        # Keep this split off the SVR attributes. Test on the SVR tab reads
+        # self.X_test / self.y_test from the slider-controlled split.
+        self.X_train_2, self.X_test_2, self.y_train_2, self.y_test_2 = train_test_split(
             self.features_processed, self.target, test_size=0.2, random_state=42)
 
-        X_train = self.X_train
-        y_train = self.y_train
-        X_test = self.X_test
+        X_train = self.X_train_2
+        y_train = self.y_train_2
+        X_test = self.X_test_2
 
         def work():
             model.fit(X_train, y_train)
@@ -448,12 +450,12 @@ class MachineLearningWindow(QtWidgets.QMainWindow):
         y_pred_test = result["y_pred_test"]
 
         fig, ax = plt.subplots(figsize=(12, 8))
-        sns.scatterplot(x=self.y_test, y=y_pred_test, ax=ax,
+        sns.scatterplot(x=self.y_test_2, y=y_pred_test, ax=ax,
                         label='Test Data', color='blue')
-        sns.scatterplot(x=self.y_train, y=y_pred_train, ax=ax,
+        sns.scatterplot(x=self.y_train_2, y=y_pred_train, ax=ax,
                         label='Train Data', color='orange')
-        ax.plot([self.y_test.min(), self.y_test.max()], [
-                self.y_test.min(), self.y_test.max()], 'k--', lw=2, label='Identity Line')
+        ax.plot([self.y_test_2.min(), self.y_test_2.max()], [
+                self.y_test_2.min(), self.y_test_2.max()], 'k--', lw=2, label='Identity Line')
         ax.set_xlabel('Actual Values')
         ax.set_ylabel('Predicted Values')
         ax.set_title(f'{model_choice}: Actual vs. Predicted Values')
