@@ -18,7 +18,7 @@ The suite currently includes:
 - `tests/test_V3_menuToolbarIntegration.py` — menu and toolbar actions, the slots they call, and icons loaded from `graphics/` for V3.
 - `tests/test_V4_dataValidation.py` — the column-2 `QStyledItemDelegate`: numeric input is written to the model, and non-numeric input is rejected with a warning.
 - `tests/test_V5_machineLearning.py` — preprocessing of the bundled `data.csv`, train/test split shapes for the slider ratio, and finite scores after SVR training.
-- `tests/test_V6_machineLearningTabs.py` — that each tab is built, and that model selection switches the estimator among SVR, Decision Tree, Random Forest, and K-NN.
+- `tests/test_V6_machineLearningTabs.py` — that each tab is built, that model selection switches the estimator among SVR, Decision Tree, Random Forest, and K-NN, and that training a second-tab model does not change the SVR test split.
 - `tests/test_graphics_icons.py` — the repository `graphics/` icons used by V3–V5 exist and load.
 - `tests/test_ml_worker.py` — background training on a `QThread` leaves the GUI thread free, and Train and Test stay disabled until the worker finishes or errors.
 
